@@ -46,6 +46,7 @@ def init_schema(conn: sqlite3.Connection) -> None:
           path TEXT NOT NULL,
           digest TEXT NOT NULL,
           state TEXT NOT NULL DEFAULT '待编',
+          reopen_count INTEGER NOT NULL DEFAULT 0,
           at TEXT NOT NULL
         );
         CREATE TABLE IF NOT EXISTS jobs (
@@ -81,7 +82,8 @@ def init_schema(conn: sqlite3.Connection) -> None:
           max_entries INTEGER NOT NULL,
           ttl_min INTEGER NOT NULL,
           auto_invalidate TEXT NOT NULL DEFAULT '是',
-          freeze TEXT NOT NULL DEFAULT '否'
+          freeze TEXT NOT NULL DEFAULT '否',
+          fail_close TEXT NOT NULL DEFAULT '待编续命'
         );
         CREATE TABLE IF NOT EXISTS inflight (
           id INTEGER PRIMARY KEY,
@@ -108,3 +110,18 @@ def init_schema(conn: sqlite3.Connection) -> None:
         );
         """
     )
+
+
+def _columns(conn: sqlite3.Connection, table: str) -> set[str]:
+    # PRAGMA table_info 第 2 列是列名；按索引取，兼容未设 row_factory 的连接
+    return {r[1] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+
+
+def migrate(conn: sqlite3.Connection) -> None:
+    """补列迁移：旧库在原表上追加失败收口相关列，不重建表。"""
+    if "reopen_count" not in _columns(conn, "changes"):
+        conn.execute("ALTER TABLE changes ADD COLUMN reopen_count INTEGER NOT NULL DEFAULT 0")
+    if "fail_close" not in _columns(conn, "policy"):
+        conn.execute(
+            "ALTER TABLE policy ADD COLUMN fail_close TEXT NOT NULL DEFAULT '待编续命'"
+        )

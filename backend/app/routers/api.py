@@ -1,4 +1,6 @@
 from __future__ import annotations
+from typing import Literal
+
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from app.services import build as S
@@ -16,6 +18,19 @@ class HitIn(BaseModel):
     工程ID: int = 1
     键摘要: str
     强制未命中: bool = False
+    变更摘要: str | None = None
+
+
+class FailIn(BaseModel):
+    工程ID: int = 1
+    键摘要: str
+    变更摘要: str | None = None
+    注入点: Literal["落格前", "纹后"] = "落格前"
+
+
+class ReopenIn(BaseModel):
+    工程ID: int = 1
+    变更ID: int
 
 
 class InvalidateIn(BaseModel):
@@ -29,6 +44,7 @@ class PolicyIn(BaseModel):
     TTL分钟: int | None = None
     自动作废: str | None = None
     冻结: str | None = None
+    失败收口: str | None = None
 
 
 class HalfStartIn(BaseModel):
@@ -103,12 +119,23 @@ def policy_set(body: PolicyIn):
         ttl_min=body.TTL分钟,
         auto_invalidate=body.自动作废,
         freeze=body.冻结,
+        fail_close=body.失败收口,
     )  # keys map inside service
 
 
 @router.post("/命中判")
 def hit(body: HitIn):
-    return S.decide_hit(body.工程ID, body.键摘要, body.强制未命中)
+    return S.decide_hit(body.工程ID, body.键摘要, body.强制未命中, body.变更摘要)
+
+
+@router.post("/失败注")
+def fail_inject(body: FailIn):
+    return S.inject_failure(body.工程ID, body.键摘要, body.变更摘要, body.注入点)
+
+
+@router.post("/变更加/重开")
+def reopen(body: ReopenIn):
+    return S.reopen_change(body.工程ID, body.变更ID)
 
 
 @router.post("/作废手")

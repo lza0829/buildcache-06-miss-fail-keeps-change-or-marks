@@ -22,6 +22,8 @@ export const api = {
   policy: () => req("/策钉页"),
   setPolicy: (body) => req("/策钉页", { method: "POST", body: JSON.stringify(body) }),
   hit: (body) => req("/命中判", { method: "POST", body: JSON.stringify(body) }),
+  failInject: (body) => req("/失败注", { method: "POST", body: JSON.stringify(body) }),
+  reopen: (body) => req("/变更加/重开", { method: "POST", body: JSON.stringify(body) }),
   invalidate: (body) => req("/作废手", { method: "POST", body: JSON.stringify(body) }),
   half: (id = 1) => req("/半编途?工程ID=" + id),
   halfStart: (body) => req("/半编途/起", { method: "POST", body: JSON.stringify(body) }),

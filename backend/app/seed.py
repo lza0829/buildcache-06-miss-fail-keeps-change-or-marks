@@ -1,6 +1,6 @@
 from __future__ import annotations
 from datetime import datetime, timezone
-from app.db import db, init_schema
+from app.db import db, init_schema, migrate
 
 
 def now() -> str:
@@ -10,6 +10,7 @@ def now() -> str:
 def seed_if_empty() -> None:
     with db() as conn:
         init_schema(conn)
+        migrate(conn)
         n = conn.execute("SELECT COUNT(*) AS c FROM projects").fetchone()["c"]
         if n:
             return
@@ -51,3 +52,20 @@ def seed_if_empty() -> None:
             "INSERT INTO events(project_id, kind, detail, at) VALUES (1, '种子', '初始缓存三格', ?)",
             (t,),
         )
+
+
+def reset_database() -> None:
+    """测试用：清空全部业务表后重新播种，避免删库文件与 WAL 锁冲突。"""
+    with db() as conn:
+        tables = (
+            "events", "inflight", "verify_proj", "artifacts", "cache_entries",
+            "jobs", "changes", "modules", "projects", "policy",
+        )
+        for name in tables:
+            conn.execute(f"DELETE FROM {name}")
+        seq = conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='sqlite_sequence'"
+        ).fetchone()
+        if seq:
+            conn.execute("DELETE FROM sqlite_sequence")
+    seed_if_empty()

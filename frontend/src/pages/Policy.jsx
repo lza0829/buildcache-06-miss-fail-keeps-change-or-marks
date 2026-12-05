@@ -12,6 +12,7 @@ export default function Policy() {
       TTL分钟: +p.ttl_min,
       自动作废: p.auto_invalidate,
       冻结: p.freeze,
+      失败收口: p.fail_close,
     });
     setP(r);
     setMsg(JSON.stringify(r, null, 2));
@@ -32,6 +33,12 @@ export default function Policy() {
         <label>冻结
           <select value={p.freeze} onChange={(e) => setP({ ...p, freeze: e.target.value })}>
             <option>否</option><option>是</option>
+          </select>
+        </label>
+        <label>失败收口听法
+          <select value={p.fail_close || "待编续命"} onChange={(e) => setP({ ...p, fail_close: e.target.value })}>
+            <option value="待编续命">待编续命</option>
+            <option value="改失败">改失败</option>
           </select>
         </label>
         <button onClick={save}>保存</button>
